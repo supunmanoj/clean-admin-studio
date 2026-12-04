@@ -26,5 +26,6 @@ delete_transient( 'cas_glyphs' );
 global $wpdb;
 $wpdb->query( "DROP TABLE IF EXISTS {$wpdb->prefix}cas_mail_log" ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL, WordPress.DB.DirectDatabaseQuery.SchemaChange
 delete_option( 'cas_mail_db' );
+delete_option( 'cas_code' );
 delete_transient( 'cas_ga_token' );
 delete_metadata( 'user', 0, 'cas_client_view', '', true );

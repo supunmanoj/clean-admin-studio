@@ -205,6 +205,45 @@
 	font-family: Consolas, Monaco, monospace;
 	font-size: 13px;
 }
+
+/* Code & meta tags: the label sits above a full-width box. */
+.cas-row.cas-row-wide {
+	grid-template-columns: minmax(0, 1fr);
+	align-items: start;
+}
+.cas-row-wide .cas-desc {
+	max-width: 80ch;
+}
+.cas-wrap .cas-row-wide textarea.cas-input {
+	max-width: none;
+}
+.cas-wrap textarea.cas-input[readonly] {
+	background: #f6f7f9;
+	color: #4b5563;
+}
+.cas-wrap .cas-row-wide .CodeMirror {
+	height: auto;
+	border: 1px solid #cfd4dc;
+	border-radius: 8px;
+	font-family: Consolas, Monaco, monospace;
+	font-size: 13px;
+	line-height: 1.5;
+}
+.cas-wrap .cas-row-wide .CodeMirror-scroll {
+	min-height: 112px;
+	max-height: 420px;
+}
+.cas-wrap .cas-row-wide .CodeMirror-focused {
+	border-color: var(--c-accent);
+	box-shadow: 0 0 0 1px var(--c-accent);
+}
+.cas-wrap .cas-row-wide .CodeMirror-gutters {
+	border-radius: 8px 0 0 8px;
+}
+.cas-wrap .cas-row-label code,
+.cas-wrap .cas-card-intro code {
+	font-size: 12px;
+}
 .cas-number {
 	display: inline-flex;
 	align-items: center;

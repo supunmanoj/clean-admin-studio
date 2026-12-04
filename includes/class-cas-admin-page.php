@@ -32,6 +32,7 @@ final class CAS_Admin_Page {
 		register_setting( 'cas_group', CAS::MENU_OPT, array( 'sanitize_callback' => array( 'CAS_Menu', 'sanitize' ) ) );
 		register_setting( 'cas_group', CAS_Widgets::KEY_OPT, array( 'sanitize_callback' => array( 'CAS_Widgets', 'sanitize_key' ) ) );
 		register_setting( 'cas_group', CAS_Widgets::OAUTH_OPT, array( 'sanitize_callback' => array( 'CAS_Widgets', 'sanitize_oauth' ) ) );
+		register_setting( 'cas_group', CAS_Code::OPT, array( 'sanitize_callback' => array( 'CAS_Code', 'sanitize' ) ) );
 		if ( false === get_option( CAS_Widgets::KEY_OPT ) ) {
 			add_option( CAS_Widgets::KEY_OPT, '', '', 'no' );
 		}
@@ -64,6 +65,8 @@ final class CAS_Admin_Page {
 				'confirmReset' => __( 'Reset every setting to its default? This cannot be undone.', 'clean-admin-studio' ),
 				'themeFound'  => __( 'Picked up from your theme:', 'clean-admin-studio' ),
 				'themeFailed' => __( 'The theme colour could not be read. Choose one by hand.', 'clean-admin-studio' ),
+				// WordPress's own code editor for the code boxes; false when the person has switched it off in their profile.
+				'codeEditor'  => wp_enqueue_code_editor( array( 'type' => 'text/html' ) ),
 			)
 		);
 	}
@@ -164,6 +167,7 @@ final class CAS_Admin_Page {
 			'toolbar'   => array( 'admin-generic', __( 'Toolbar & footer', 'clean-admin-studio' ) ),
 			'dashboard' => array( 'dashboard', __( 'Dashboard', 'clean-admin-studio' ) ),
 			'analytics' => array( 'chart-bar', __( 'Google Analytics', 'clean-admin-studio' ) ),
+			'code'      => array( 'editor-code', __( 'Code & meta tags', 'clean-admin-studio' ) ),
 			'content'   => array( 'editor-table', __( 'Content & comments', 'clean-admin-studio' ) ),
 			'editor'    => array( 'edit', __( 'Classic Editor', 'clean-admin-studio' ) ),
 			'cleanup'   => array( 'hidden', __( 'Notices & clean-up', 'clean-admin-studio' ) ),
@@ -200,7 +204,7 @@ final class CAS_Admin_Page {
 					<form method="post" action="options.php" id="cas-form">
 						<?php
 						settings_fields( 'cas_group' );
-						foreach ( array( 'start', 'branding', 'style', 'menu', 'toolbar', 'dashboard', 'analytics', 'content', 'editor', 'cleanup', 'login', 'email', 'privacy' ) as $id ) {
+						foreach ( array( 'start', 'branding', 'style', 'menu', 'toolbar', 'dashboard', 'analytics', 'code', 'content', 'editor', 'cleanup', 'login', 'email', 'privacy' ) as $id ) {
 							echo '<div class="cas-panel" id="cas-panel-' . esc_attr( $id ) . '" data-panel="' . esc_attr( $id ) . '">';
 							call_user_func( array( __CLASS__, 'panel_' . $id ) );
 							echo '</div>';
@@ -228,6 +232,7 @@ final class CAS_Admin_Page {
 			'menu'      => __( 'Rename, reorder and hide menu items', 'clean-admin-studio' ),
 			'dashboard' => __( 'Tidy the dashboard', 'clean-admin-studio' ),
 			'analytics' => __( 'Connect Google Analytics', 'clean-admin-studio' ),
+			'code'      => __( 'Add verification tags and tracking code', 'clean-admin-studio' ),
 			'content'   => __( 'Add list columns, switch comments off', 'clean-admin-studio' ),
 			'editor'    => __( 'Add content boxes to the editor', 'clean-admin-studio' ),
 			'cleanup'   => __( 'Tuck notices away', 'clean-admin-studio' ),
@@ -524,6 +529,51 @@ final class CAS_Admin_Page {
 		self::card_close();
 	}
 
+	/** A wide row with the label above a code box. */
+	private static function code_box( $key, $label, $desc, $rows, $locked, $class = 'cas-codebox' ) {
+		$id = 'cas-code-' . $key;
+		echo '<div class="cas-row cas-row-wide"><div class="cas-row-label"><label for="' . esc_attr( $id ) . '">' . esc_html( $label ) . '</label><p class="cas-desc">' . wp_kses_post( $desc ) . '</p></div>';
+		echo '<div class="cas-row-control"><textarea class="cas-input cas-code ' . esc_attr( $class ) . '" id="' . esc_attr( $id ) . '" name="' . esc_attr( CAS_Code::OPT . '[' . $key . ']' ) . '" rows="' . (int) $rows . '" spellcheck="false" autocomplete="off"' . ( $locked ? ' readonly' : '' ) . '>' . esc_textarea( CAS_Code::get( $key ) ) . '</textarea></div></div>';
+	}
+
+	private static function panel_code() {
+		$found = CAS_Code::found();
+		echo '<input type="hidden" name="' . esc_attr( CAS_Code::OPT ) . '[_form]" value="1" />';
+
+		self::card_open( __( 'Site verification', 'clean-admin-studio' ), __( 'Prove to search engines and other services that this site is yours. Paste the code, or the whole tag they give you, and it is added to the head of every page.', 'clean-admin-studio' ) );
+		foreach ( CAS_Code::services() as $key => $service ) {
+			$id    = 'cas-code-v_' . $key;
+			$value = CAS_Code::get( 'v_' . $key );
+			$desc  = '<code>' . esc_html( $service[0] ) . '</code>';
+			if ( in_array( strtolower( $service[0] ), $found, true ) ) {
+				$desc .= '<br /><span class="cas-pill">' . esc_html__( 'Already on this site', 'clean-admin-studio' ) . '</span> ' . ( '' !== $value
+					? esc_html__( 'Your theme or another plugin adds this tag too. One is enough: empty this box, or remove it there.', 'clean-admin-studio' )
+					: esc_html__( 'Your theme or another plugin adds this tag. Leave this box empty.', 'clean-admin-studio' ) );
+			}
+			$control = '<input type="text" class="cas-input cas-code" id="' . esc_attr( $id ) . '" name="' . esc_attr( CAS_Code::OPT . '[v_' . $key . ']' ) . '" value="' . esc_attr( $value ) . '" spellcheck="false" autocomplete="off" />';
+			self::row( $service[1], $control, $desc, $id );
+		}
+		self::card_close();
+
+		self::card_open( __( 'Extra meta tags', 'clean-admin-studio' ), __( 'Any other meta tags for the head of every page: one per line.', 'clean-admin-studio' ) );
+		self::code_box( 'meta', __( 'Meta tags', 'clean-admin-studio' ), __( 'For example <code>&lt;meta name="theme-color" content="#111827"&gt;</code>. Only meta tags with a name or property and a content are kept. Anything else belongs in the code boxes below.', 'clean-admin-studio' ), 4, false, 'cas-metabox' );
+		self::card_close();
+
+		$locked = ! CAS_Code::can_edit_code();
+		self::card_open( __( 'Head, body and footer code', 'clean-admin-studio' ), __( 'HTML, CSS and JavaScript added to every page of the public site: tracking tags, pixels, chat widgets. It is printed exactly as written, and PHP is not run. Before adding a tracking tag, check that your theme or another plugin does not add the same one already, or visits are counted twice.', 'clean-admin-studio' ) );
+		if ( $locked ) {
+			echo '<p class="cas-callout cas-callout-warn">' . esc_html__( 'Your account is not allowed to add code on this site (WordPress calls this "unfiltered HTML"). The boxes show what is saved, and changes to them are ignored.', 'clean-admin-studio' ) . '</p>';
+		}
+		self::code_box( 'head', __( 'In the head', 'clean-admin-studio' ), __( 'Before <code>&lt;/head&gt;</code>. The usual place for tracking tags and anything a service says to put "in the head".', 'clean-admin-studio' ), 7, $locked );
+		self::code_box( 'body', __( 'After the body opens', 'clean-admin-studio' ), __( 'Straight after <code>&lt;body&gt;</code>, for example the second part of Google Tag Manager. On a theme that does not mark this spot, the code goes to the footer instead.', 'clean-admin-studio' ), 5, $locked );
+		self::code_box( 'footer', __( 'In the footer', 'clean-admin-studio' ), __( 'Before <code>&lt;/body&gt;</code>, after the site\'s own scripts. A good place for chat widgets and anything that can load last.', 'clean-admin-studio' ), 7, $locked );
+		$id      = 'cas-code-skip_staff';
+		$control = '<label class="cas-switch" for="' . esc_attr( $id ) . '"><input type="checkbox" id="' . esc_attr( $id ) . '" name="' . esc_attr( CAS_Code::OPT ) . '[skip_staff]" value="1" ' . checked( CAS_Code::get( 'skip_staff' ), 1, false ) . ' /><span class="cas-slider" aria-hidden="true"></span></label>';
+		self::row( __( 'Leave the code out for signed-in staff', 'clean-admin-studio' ), $control, __( 'Editors and administrators browsing the site do not get the code, so their own visits are not tracked. Verification and meta tags are always added.', 'clean-admin-studio' ), $id );
+		echo '<p class="cas-callout">' . wp_kses_post( __( 'If a piece of code ever upsets the site\'s pages, add <code>?cas_safe_mode=1</code> to a page address while signed in as an administrator to see that page without any of it. <code>define( \'CAS_SAFE_MODE\', true );</code> in wp-config.php pauses it for every visitor.', 'clean-admin-studio' ) ) . '</p>';
+		self::card_close();
+	}
+
 	private static function panel_content() {
 		$ready = CAS_Widgets::ready();
 		self::card_open( __( 'List columns', 'clean-admin-studio' ), __( 'Extra columns on the Posts, Pages, Products and every other content list. Each person can still hide any column with Screen Options. On a list that is already too full for the screen, these columns step aside so the list stays readable; tick one in Screen Options to keep it there.', 'clean-admin-studio' ) );
@@ -792,7 +842,7 @@ final class CAS_Admin_Page {
 		echo '<p class="cas-muted">' . wp_kses_post( __( 'Add <code>?cas_safe_mode=1</code> to any admin address for a one-off, or <code>define( \'CAS_SAFE_MODE\', true );</code> in wp-config.php to pause everything.', 'clean-admin-studio' ) ) . '</p>';
 		self::card_close();
 
-		self::card_open( __( 'Export', 'clean-admin-studio' ), __( 'Download every setting, including the menu layout, to reuse on another site.', 'clean-admin-studio' ) );
+		self::card_open( __( 'Export', 'clean-admin-studio' ), __( 'Download every setting, including the menu layout, to reuse on another site. The Google connection and the Code & meta tags tab are left out, because they belong to one site.', 'clean-admin-studio' ) );
 		echo '<p><a class="button" href="' . esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=cas_export' ), 'cas_export' ) ) . '">' . esc_html__( 'Download settings file', 'clean-admin-studio' ) . '</a></p>';
 		self::card_close();
 
@@ -802,7 +852,7 @@ final class CAS_Admin_Page {
 		echo '<textarea name="cas_import" class="cas-input cas-code" rows="5" spellcheck="false" required></textarea><p><button type="submit" class="button">' . esc_html__( 'Import settings', 'clean-admin-studio' ) . '</button></p></form>';
 		self::card_close();
 
-		self::card_open( __( 'Reset', 'clean-admin-studio' ), __( 'Remove every customization and return to the WordPress defaults.', 'clean-admin-studio' ) );
+		self::card_open( __( 'Reset', 'clean-admin-studio' ), __( 'Remove every customization and return to the WordPress defaults. The Google connection and the Code & meta tags tab are kept: empty those in their own tabs.', 'clean-admin-studio' ) );
 		echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '" id="cas-reset-form"><input type="hidden" name="action" value="cas_reset" />';
 		wp_nonce_field( 'cas_reset' );
 		echo '<label class="cas-confirm"><input type="checkbox" name="confirm" value="1" required /> ' . esc_html__( 'Yes, reset everything', 'clean-admin-studio' ) . '</label> <button type="submit" class="button cas-danger">' . esc_html__( 'Reset all settings', 'clean-admin-studio' ) . '</button></form>';

@@ -11,6 +11,7 @@ A WordPress plugin that white-labels and simplifies wp-admin for clients.
 - **Classic Editor**: theme-matching content boxes (Quick answer, FAQ, Tip and more) and editor tune-ups.
 - **Notices and clean-up**: notification bell, Help tab, Screen Options, update nags.
 - **Login page**: logo, colors, background image, message, custom login address.
+- **Code & meta tags**: site verification tags, extra meta tags, and your own code in the head, after the body opens and in the footer, so no separate header-and-footer plugin is needed.
 - **Email**: your own From name and address in place of `wordpress@your-domain` (default `info@your-domain`), reply-to, test email, an email log with "Send again", and fewer routine admin emails.
 - **Tools**: export, import, reset, safe mode, update check.
 

@@ -65,6 +65,7 @@ final class CAS_Widgets {
 			'ids'     => array(),
 			'script'  => false,
 			'plugins' => self::tag_plugins(),
+			'metas'   => array(),
 			'time'    => time(),
 		);
 		$probe = add_query_arg(
@@ -85,6 +86,10 @@ final class CAS_Widgets {
 		if ( ! is_wp_error( $r ) && 200 === (int) wp_remote_retrieve_response_code( $r ) ) {
 			$html        = preg_replace( '#<!-- cas-ga -->.*?<!-- /cas-ga -->#s', '', (string) wp_remote_retrieve_body( $r ) );
 			$d['ok']     = true;
+			// Verification tags from the theme or another plugin (ours are left out of this request).
+			if ( class_exists( 'CAS_Code' ) && preg_match_all( '/<meta[^>]+name\s*=\s*["\']([^"\']+)["\']/i', $html, $mm ) ) {
+				$d['metas'] = array_values( array_intersect( array_map( 'strtolower', wp_list_pluck( CAS_Code::services(), 0 ) ), array_map( 'strtolower', $mm[1] ) ) );
+			}
 			$d['script'] = (bool) preg_match( '#googletagmanager\.com/(gtag/js|gtm\.js)|google-analytics\.com/(analytics|ga)\.js#i', $html );
 			if ( preg_match( '#googletagmanager\.com|google-analytics\.com|gtag\s*\(#i', $html ) && preg_match_all( '/\b(G-[A-Z0-9]{6,12}|GTM-[A-Z0-9]{4,10}|UA-\d{4,10}-\d{1,4})\b/', $html, $m ) ) {
 				$d['ids'] = array_values( array_unique( $m[1] ) );

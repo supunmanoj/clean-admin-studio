@@ -16,6 +16,32 @@
 	$( function () {
 		var $tabs = $( '.cas-tab' ), $panels = $( '.cas-panel' );
 
+		/* Code boxes: WordPress's own code editor, started the first time the
+		   tab is opened (it cannot measure itself while hidden). */
+		var editors = [];
+		function codeBoxes() {
+			if ( ! window.wp || ! wp.codeEditor || ! CAS_DATA.codeEditor ) {
+				return;
+			}
+			$( 'textarea.cas-codebox' ).each( function () {
+				if ( $( this ).data( 'casEditor' ) ) {
+					return;
+				}
+				var settings = $.extend( true, {}, CAS_DATA.codeEditor );
+				// Pasted third-party snippets are not ours to mark up with warnings.
+				settings.codemirror = $.extend( {}, settings.codemirror, { lint: false, gutters: [], lineWrapping: true, viewportMargin: Infinity, readOnly: this.readOnly } );
+				var editor = wp.codeEditor.initialize( this, settings );
+				editor.codemirror.on( 'change', function ( cm ) {
+					cm.save();
+				} );
+				$( this ).data( 'casEditor', true );
+				editors.push( editor.codemirror );
+			} );
+			editors.forEach( function ( cm ) {
+				cm.refresh();
+			} );
+		}
+
 		/* Tabs ------------------------------------------------------------ */
 		function show( id, remember ) {
 			if ( ! id || ! $panels.filter( '[data-panel="' + id + '"]' ).length ) {
@@ -24,6 +50,9 @@
 			$tabs.removeClass( 'is-active' ).removeAttr( 'aria-current' ).filter( '[data-tab="' + id + '"]' ).addClass( 'is-active' ).attr( 'aria-current', 'page' );
 			$panels.removeClass( 'is-active' ).filter( '[data-panel="' + id + '"]' ).addClass( 'is-active' );
 			$( '.cas-save' ).toggle( id !== 'tools' );
+			if ( id === 'code' ) {
+				codeBoxes();
+			}
 			// On narrow screens the tabs are a strip that scrolls sideways: bring the open one into view.
 			var tab = $tabs.filter( '.is-active' )[0], strip = tab ? tab.parentNode : null;
 			if ( strip && strip.scrollWidth > strip.clientWidth + 1 ) {

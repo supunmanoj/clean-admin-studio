@@ -4,7 +4,7 @@ Tags: admin, white label, dashboard, branding, login
 Requires at least: 5.8
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.7.8
+Stable tag: 1.8.0
 License: GPLv2 or later
 
 White-label and simplify the WordPress admin for clients.
@@ -18,6 +18,7 @@ Settings live under Settings > Clean Admin Studio. Nothing changes until you swi
 * Colors and fonts: six presets or your own colors, font, text and icon sizes, optional modern look, custom CSS.
 * Dashboard: welcome area with shortcuts and totals, remove any widget, and extra widgets (visitors, recently edited, site check, quick links, note to clients).
 * Google Analytics: adds your tracking code only when the theme or another plugin has not already added one; optional visitor numbers in the dashboard through Connect with Google. It has its own settings tab.
+* Code & meta tags: site verification tags (Google, Bing, Yandex, Pinterest, Facebook), extra meta tags, and your own code in the head, after the body opens and in the footer of every public page, so no separate header-and-footer plugin is needed.
 * Content lists: word count, views from Google Analytics with a period picker, last updated and thumbnail columns for every post type; Duplicate link.
 * Comments: switch them off on the public site.
 * Classic Editor: theme-matching content boxes (Quick answer, FAQ, Tip and more) and editor tune-ups.
@@ -46,6 +47,13 @@ Branding and styling apply to everyone. Hiding (menu items, notices, help, scree
 * Deleting the plugin removes all of its settings.
 
 == Changelog ==
+
+= 1.8.0 =
+* New tab, Code & meta tags. Site verification: paste the code or the whole tag from Google Search Console, Bing, Yandex, Pinterest or Facebook. Extra meta tags: one per line. Head, body and footer code: tracking tags, pixels, chat widgets, printed exactly as written on every public page.
+* The tab shows when your theme or another plugin already adds a verification tag, so it is not added twice.
+* Code can be left out for signed-in staff. Only accounts WordPress trusts with raw HTML can change the code boxes. Safe mode shows a page without the code.
+* Saving the tab clears the page cache of SiteGround Optimizer, LiteSpeed Cache, WP Rocket, W3 Total Cache and WP Super Cache, so visitors get the change straight away.
+* These boxes belong to one site: they are not part of export, import or reset, and are removed when the plugin is deleted.
 
 = 1.7.8 =
 * Full content lists: on a list that already has more columns than the screen can show (a shop's Products list, lists with many columns from other plugins), the Words, Updated, Views and picture columns now step aside one at a time, so the list looks the way it did without them instead of becoming more cramped. They come back on a wider screen. A column you tick in Screen Options always stays.
